@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="꽃핌 플로라 - 자연을 사랑하고 꽃을 통해 마음을 표현하는 플로럴 디자인">
+    <title>꽃핌 플로라 | Kopim Flora</title>
+
+    <!-- Preload critical resources -->
+    <link rel="preload" href="assets/css/style.css" as="style">
+    <link rel="preload" href="assets/fonts/GTHaptikRegular.otf" as="font" type="font/otf" crossorigin>
+    <link rel="preload" href="assets/fonts/AppleSDGothicNeo-Medium.ttf" as="font" type="font/ttf" crossorigin>
+
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <!-- Hero Section with Slideshow -->
+    <section class="hero">
+        <div class="slideshow-container">
+            <!-- Slides will be loaded dynamically from assets/data/images.json -->
+        </div>
+
+        <!-- Hero Overlay Content -->
+        <div class="hero-content">
+            <img src="assets/images/logo/Primary Logo_white.png" alt="Kopim Flora Logo" class="logo">
+            <h1 class="title">꽃핌 플로라</h1>
+            <p class="subtitle">
+                자연을 사랑하고 그것을 삶에 들이고 싶어 하거나, 꽃을 통해 마음을 표현하고자 하는 사람들과 함께합니다.
+                <br><br>
+                We work with people who love nature, want to bring it into their lives, or want to express their feelings through flowers.
+            </p>
+        </div>
+    </section>
+
+    <!-- Navigation -->
+    <nav class="main-nav">
+        <ul>
+            <li><a href="#flower" class="nav-link active">Flower</a></li>
+            <li><a href="#landscape" class="nav-link">Landscape</a></li>
+            <li><a href="#contact" class="nav-link">Contact</a></li>
+        </ul>
+    </nav>
+
+    <!-- Flower Section -->
+    <section id="flower" class="gallery-section">
+        <div class="container">
+            <h2>Flower Design</h2>
+            <p class="section-description">자연의 아름다움을 담은 플로럴 디자인</p>
+            <div class="gallery-wrapper">
+                <div class="gallery-grid" id="flower-gallery">
+                    <!-- Gallery items will be loaded dynamically -->
+                </div>
+                <div class="gallery-pagination" id="flower-pagination">
+                    <button class="gallery-arrow" id="flower-prev">←</button>
+                    <span class="gallery-page-info" id="flower-page-info">Page 1 of 1</span>
+                    <button class="gallery-arrow" id="flower-next">→</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Landscape Section -->
+    <section id="landscape" class="gallery-section">
+        <div class="container">
+            <h2>Landscape Design</h2>
+            <p class="section-description">자연과 조화를 이루는 조경 디자인</p>
+            <div class="gallery-wrapper">
+                <div class="gallery-grid" id="landscape-gallery">
+                    <!-- Gallery items will be loaded dynamically -->
+                </div>
+                <div class="gallery-pagination" id="landscape-pagination">
+                    <button class="gallery-arrow" id="landscape-prev">←</button>
+                    <span class="gallery-page-info" id="landscape-page-info">Page 1 of 1</span>
+                    <button class="gallery-arrow" id="landscape-next">→</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="contact-section">
+        <div class="container">
+            <h2>Contact</h2>
+            <div class="contact-wrapper">
+                <div class="contact-info">
+                    <div class="contact-item">
+                        <h3>Address</h3>
+                        <p>서울시 성북구 성북로 118-11</p>
+                    </div>
+                    <div class="contact-item">
+                        <h3>Phone</h3>
+                        <p><a href="tel:+821087171423">010-8717-1423</a></p>
+                    </div>
+                    <div class="contact-item">
+                        <h3>Email</h3>
+                        <p><a href="mailto:kopimflora@gmail.com">kopimflora@gmail.com</a></p>
+                    </div>
+                    <div class="contact-item">
+                        <h3>Instagram</h3>
+                        <p><a href="https://instagram.com/kopimflora" target="_blank">@kopimflora</a></p>
+                    </div>
+                </div>
+                <div class="contact-logo">
+                    <img src="assets/images/logo/Primary Logo_white.png" alt="Kopim Flora">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <p>&copy; 2025 Kopim Flora. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="assets/js/main.js"></script>
+</body>
+</html>
