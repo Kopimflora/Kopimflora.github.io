@@ -1,80 +1,62 @@
-// Global variables
+// ========================================
+// Kopim Flora - Main JavaScript
+// ========================================
+
+// Global State
 let slideIndex = 0;
 let slides;
 let slideInterval;
 
-// Gallery pagination state
 const galleryState = {
     flower: { currentPage: 1, images: [], itemsPerPage: 6 },
     landscape: { currentPage: 1, images: [], itemsPerPage: 6 }
 };
 
-// Auto-scan images from folders
-async function scanFolder(folderPath, extensions = ['jpg', 'jpeg', 'png', 'gif']) {
-    const images = [];
-    let index = 1;
-    let consecutiveFailures = 0;
-    const maxFailures = 5; // Stop after 5 consecutive failures
+// ========================================
+// Loading Screen
+// ========================================
+function initLoadingScreen() {
+    const loadingScreen = document.querySelector('.loading-screen');
+    if (!loadingScreen) return;
 
-    while (consecutiveFailures < maxFailures) {
-        let found = false;
+    window.addEventListener('load', () => {
+        setTimeout(() => {
+            loadingScreen.classList.add('hidden');
+            document.body.style.overflow = '';
+        }, 800);
+    });
 
-        for (const ext of extensions) {
-            const imagePath = `${folderPath}/${index}.${ext}`;
-
-            try {
-                const response = await fetch(imagePath, { method: 'HEAD' });
-                if (response.ok) {
-                    images.push({
-                        src: imagePath,
-                        alt: `Image ${index}`
-                    });
-                    found = true;
-                    consecutiveFailures = 0;
-                    break;
-                }
-            } catch (error) {
-                // Image doesn't exist, continue
-            }
-        }
-
-        if (!found) {
-            consecutiveFailures++;
-        }
-
-        index++;
-    }
-
-    return images;
+    setTimeout(() => {
+        loadingScreen.classList.add('hidden');
+        document.body.style.overflow = '';
+    }, 3000);
 }
 
-// Scan all gallery folders
-async function scanAllGalleries() {
+// ========================================
+// Load Images from JSON
+// ========================================
+async function loadImageData() {
     try {
-        // Scan slideshow folder
-        const slideshowImages = await scanFolder('assets/images/slideshow');
+        const response = await fetch('assets/data/images.json');
+        const data = await response.json();
 
-        // Scan flower gallery
-        galleryState.flower.images = await scanFolder('assets/images/gallery/flower');
-
-        // Scan landscape gallery
-        galleryState.landscape.images = await scanFolder('assets/images/gallery/landscape');
+        galleryState.flower.images = data.flower.map(src => ({ src, alt: 'Kopim Flora' }));
+        galleryState.landscape.images = data.landscape.map(src => ({ src, alt: 'Kopim Flora' }));
 
         return {
-            slideshow: slideshowImages.length > 0 ? slideshowImages : [
-                { src: 'assets/images/slideshow/flower1.jpeg', alt: 'Kopim Flora' },
-                { src: 'assets/images/slideshow/tag.jpg', alt: 'Kopim Flora Tag' }
-            ],
+            slideshow: data.slideshow.map(src => ({ src, alt: 'Kopim Flora' })),
             flower: galleryState.flower.images,
             landscape: galleryState.landscape.images
         };
     } catch (error) {
-        console.error('Error scanning galleries:', error);
+        console.error('Error loading images:', error);
         return null;
     }
 }
 
-// Build slideshow from images
+// ========================================
+// Slideshow
+// ========================================
 function buildSlideshow(slideshowImages) {
     const container = document.querySelector('.slideshow-container');
     if (!container || !slideshowImages || slideshowImages.length === 0) return;
@@ -83,22 +65,55 @@ function buildSlideshow(slideshowImages) {
 
     slideshowImages.forEach((image, index) => {
         const slideDiv = document.createElement('div');
-        slideDiv.className = 'slide fade';
+        slideDiv.className = 'slide';
 
         const img = document.createElement('img');
         img.src = image.src;
         img.alt = image.alt || 'Kopim Flora';
-        // Preload first image, lazy load others
-        if (index > 0) {
+
+        if (index === 0) {
+            img.loading = 'eager';
+            img.fetchPriority = 'high';
+        } else {
             img.loading = 'lazy';
         }
+
+        img.onload = () => {
+            img.classList.add('loaded');
+        };
 
         slideDiv.appendChild(img);
         container.appendChild(slideDiv);
     });
 }
 
-// Build gallery page
+function initSlideshow() {
+    slides = document.querySelectorAll('.slide');
+    if (slides.length === 0) return;
+
+    slides[0].classList.add('active');
+    if (slides.length > 1) {
+        slideInterval = setInterval(nextSlide, 6000);
+    }
+}
+
+function nextSlide() {
+    if (!slides || slides.length === 0) return;
+    slides[slideIndex].classList.remove('active');
+    slideIndex = (slideIndex + 1) % slides.length;
+    slides[slideIndex].classList.add('active');
+}
+
+function prevSlide() {
+    if (!slides || slides.length === 0) return;
+    slides[slideIndex].classList.remove('active');
+    slideIndex = (slideIndex - 1 + slides.length) % slides.length;
+    slides[slideIndex].classList.add('active');
+}
+
+// ========================================
+// Gallery
+// ========================================
 function buildGalleryPage(galleryType) {
     const state = galleryState[galleryType];
     const container = document.getElementById(`${galleryType}-gallery`);
@@ -110,23 +125,35 @@ function buildGalleryPage(galleryType) {
     const endIndex = Math.min(startIndex + state.itemsPerPage, state.images.length);
     const pageImages = state.images.slice(startIndex, endIndex);
 
-    pageImages.forEach((image) => {
+    pageImages.forEach((image, index) => {
         const itemDiv = document.createElement('div');
         itemDiv.className = 'gallery-item';
+
+        const spinner = document.createElement('div');
+        spinner.className = 'spinner';
+        itemDiv.appendChild(spinner);
 
         const img = document.createElement('img');
         img.src = image.src;
         img.alt = image.alt || 'Kopim Flora Design';
         img.loading = 'lazy';
 
+        img.onload = () => {
+            img.classList.add('loaded');
+            spinner.style.display = 'none';
+        };
+
         itemDiv.appendChild(img);
         container.appendChild(itemDiv);
+
+        setTimeout(() => {
+            itemDiv.classList.add('visible');
+        }, index * 100);
     });
 
     updatePagination(galleryType);
 }
 
-// Update pagination controls
 function updatePagination(galleryType) {
     const state = galleryState[galleryType];
     const totalPages = Math.ceil(state.images.length / state.itemsPerPage);
@@ -136,17 +163,15 @@ function updatePagination(galleryType) {
     const pageInfo = document.getElementById(`${galleryType}-page-info`);
 
     if (prevBtn) prevBtn.disabled = state.currentPage === 1;
-    if (nextBtn) nextBtn.disabled = state.currentPage === totalPages;
-    if (pageInfo) pageInfo.textContent = `Page ${state.currentPage} of ${totalPages}`;
+    if (nextBtn) nextBtn.disabled = state.currentPage === totalPages || totalPages === 0;
+    if (pageInfo) pageInfo.textContent = `${state.currentPage} / ${Math.max(totalPages, 1)}`;
 
-    // Hide pagination if only one page
     const pagination = document.getElementById(`${galleryType}-pagination`);
     if (pagination) {
         pagination.style.display = totalPages <= 1 ? 'none' : 'flex';
     }
 }
 
-// Setup pagination buttons
 function setupPagination(galleryType) {
     const prevBtn = document.getElementById(`${galleryType}-prev`);
     const nextBtn = document.getElementById(`${galleryType}-next`);
@@ -173,11 +198,10 @@ function setupPagination(galleryType) {
     }
 }
 
-// Scroll to gallery section when changing pages
 function scrollToGallery(galleryType) {
     const section = document.getElementById(galleryType);
     if (section) {
-        const navHeight = document.querySelector('.main-nav').offsetHeight;
+        const navHeight = document.querySelector('.main-nav')?.offsetHeight || 0;
         const targetPosition = section.offsetTop - navHeight;
         window.scrollTo({
             top: targetPosition,
@@ -186,42 +210,63 @@ function scrollToGallery(galleryType) {
     }
 }
 
-// Slideshow Functionality
-function initSlideshow() {
-    slides = document.querySelectorAll('.slide');
-    if (slides.length === 0) return;
+// ========================================
+// Scroll Animations
+// ========================================
+function initScrollAnimations() {
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
 
-    slides[0].classList.add('active');
-    slideInterval = setInterval(nextSlide, 5000);
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+            }
+        });
+    }, observerOptions);
+
+    document.querySelectorAll('.gallery-section h2, .section-description').forEach(el => {
+        observer.observe(el);
+    });
+
+    document.querySelectorAll('.contact-item, .contact-logo').forEach((el, index) => {
+        el.style.transitionDelay = `${index * 0.1}s`;
+        observer.observe(el);
+    });
+
+    document.querySelectorAll('.gallery-item').forEach((item, index) => {
+        item.style.transitionDelay = `${(index % 6) * 0.1}s`;
+        observer.observe(item);
+    });
 }
 
-function nextSlide() {
-    if (!slides || slides.length === 0) return;
-    slides[slideIndex].classList.remove('active');
-    slideIndex = (slideIndex + 1) % slides.length;
-    slides[slideIndex].classList.add('active');
-}
-
-function prevSlide() {
-    if (!slides || slides.length === 0) return;
-    slides[slideIndex].classList.remove('active');
-    slideIndex = (slideIndex - 1 + slides.length) % slides.length;
-    slides[slideIndex].classList.add('active');
-}
-
-// Navigation Active State
-function updateActiveNav() {
+// ========================================
+// Navigation
+// ========================================
+function initNavigation() {
+    const nav = document.querySelector('.main-nav');
     const navLinks = document.querySelectorAll('.nav-link');
     const sections = document.querySelectorAll('.gallery-section, .contact-section');
+
+    window.addEventListener('scroll', () => {
+        const currentScroll = window.scrollY;
+
+        if (currentScroll > 100) {
+            nav?.classList.add('scrolled');
+        } else {
+            nav?.classList.remove('scrolled');
+        }
+    });
 
     window.addEventListener('scroll', () => {
         let current = '';
 
         sections.forEach(section => {
             const sectionTop = section.offsetTop;
-            const sectionHeight = section.clientHeight;
 
-            if (window.scrollY >= (sectionTop - 200)) {
+            if (window.scrollY >= (sectionTop - 250)) {
                 current = section.getAttribute('id');
             }
         });
@@ -233,11 +278,6 @@ function updateActiveNav() {
             }
         });
     });
-}
-
-// Smooth Scroll for Navigation Links
-function initSmoothScroll() {
-    const navLinks = document.querySelectorAll('.nav-link');
 
     navLinks.forEach(link => {
         link.addEventListener('click', (e) => {
@@ -246,7 +286,7 @@ function initSmoothScroll() {
             const targetSection = document.querySelector(targetId);
 
             if (targetSection) {
-                const navHeight = document.querySelector('.main-nav').offsetHeight;
+                const navHeight = nav?.offsetHeight || 0;
                 const targetPosition = targetSection.offsetTop - navHeight;
 
                 window.scrollTo({
@@ -258,110 +298,64 @@ function initSmoothScroll() {
     });
 }
 
-// Scroll Indicator Click
-function initScrollIndicator() {
-    const scrollIndicator = document.querySelector('.scroll-indicator');
-
-    if (scrollIndicator) {
-        scrollIndicator.addEventListener('click', () => {
-            const firstSection = document.querySelector('.gallery-section');
-            if (firstSection) {
-                const navHeight = document.querySelector('.main-nav').offsetHeight;
-                const targetPosition = firstSection.offsetTop - navHeight;
-
-                window.scrollTo({
-                    top: targetPosition,
-                    behavior: 'smooth'
-                });
-            }
-        });
-    }
-}
-
-// Intersection Observer for Fade-in Animation
-function initScrollAnimations() {
-    const observerOptions = {
-        threshold: 0.1,
-        rootMargin: '0px 0px -50px 0px'
-    };
-
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.style.opacity = '1';
-                entry.target.style.transform = 'translateY(0)';
-            }
-        });
-    }, observerOptions);
-
-    const galleryItems = document.querySelectorAll('.gallery-item');
-    galleryItems.forEach(item => {
-        item.style.opacity = '0';
-        item.style.transform = 'translateY(30px)';
-        item.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-        observer.observe(item);
-    });
-}
-
-// Pause slideshow when user is not viewing the page
+// ========================================
+// Visibility Change Handler
+// ========================================
 function handleVisibilityChange() {
     if (document.hidden) {
         clearInterval(slideInterval);
     } else {
-        if (slides && slides.length > 0) {
-            slideInterval = setInterval(nextSlide, 5000);
+        if (slides && slides.length > 1) {
+            slideInterval = setInterval(nextSlide, 6000);
         }
     }
 }
 
-// Initialize everything when DOM is loaded
+// ========================================
+// Initialize Everything
+// ========================================
 document.addEventListener('DOMContentLoaded', async () => {
-    // Scan and load images from folders
-    const scannedImages = await scanAllGalleries();
+    document.body.style.overflow = 'hidden';
 
-    if (scannedImages) {
-        // Build slideshow
-        buildSlideshow(scannedImages.slideshow);
+    initLoadingScreen();
 
-        // Build galleries
-        if (scannedImages.flower.length > 0) {
+    const imageData = await loadImageData();
+
+    if (imageData) {
+        buildSlideshow(imageData.slideshow);
+
+        if (imageData.flower.length > 0) {
             buildGalleryPage('flower');
             setupPagination('flower');
         }
 
-        if (scannedImages.landscape.length > 0) {
+        if (imageData.landscape.length > 0) {
             buildGalleryPage('landscape');
             setupPagination('landscape');
         }
     }
 
-    // Initialize slideshow
     initSlideshow();
+    initNavigation();
 
-    // Initialize navigation and animations
-    updateActiveNav();
-    initSmoothScroll();
-
-    // Wait a bit for DOM to fully render gallery items
     setTimeout(() => {
         initScrollAnimations();
     }, 100);
 
-    // Pause/resume slideshow based on page visibility
     document.addEventListener('visibilitychange', handleVisibilityChange);
 });
 
-// Keyboard navigation for slideshow
+// Keyboard navigation
 document.addEventListener('keydown', (e) => {
-    if (!slides || slides.length === 0) return;
+    if (!slides || slides.length <= 1) return;
 
     if (e.key === 'ArrowLeft') {
         prevSlide();
         clearInterval(slideInterval);
-        slideInterval = setInterval(nextSlide, 5000);
+        slideInterval = setInterval(nextSlide, 6000);
     } else if (e.key === 'ArrowRight') {
         nextSlide();
         clearInterval(slideInterval);
-        slideInterval = setInterval(nextSlide, 5000);
+        slideInterval = setInterval(nextSlide, 6000);
     }
 });
